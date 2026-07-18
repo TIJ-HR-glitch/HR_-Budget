@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <title>ข้อมูลงบประมาณงานบริหารทรัพยากรบุคคล - TIJ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { 
+            tijNavy: '#0C1E36', tijOrange: '#F26522', tijGray: '#6B7280', tijBg: '#f1f5f9'
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Sarabun', sans-serif; background-color: #f1f5f9; }
+    canvas { max-width: 100%; }
+    .form-checkbox { accent-color: #0C1E36; width: 16px; height: 16px; cursor: pointer; }
+  </style>
+</head>
+<body class="p-4 md:p-6 text-slate-800">
+
+  <div class="max-w-7xl mx-auto space-y-6">
+    <div class="flex flex-col md:flex-row justify-between items-center bg-white p-5 rounded-xl shadow-sm border-b-4 border-tijOrange">
+      <div>
+        <h1 class="text-2xl font-bold text-tijNavy">ข้อมูลงบประมาณงานบริหารทรัพยากรบุคคล</h1>
+        <p class="text-sm text-slate-500">ลงชื่อเข้าใช้: <?= userEmail ?></p>
+      </div>
+      <div class="flex gap-2 mt-4 md:mt-0">
+        <? if (canEntry) { ?>
+          <button onclick="switchTab('entry')" id="btn-entry" class="px-5 py-2 bg-tijNavy text-white rounded-lg text-sm font-semibold shadow hover:opacity-90 transition">📝 บันทึกข้อมูล</button>
+        <? } ?>
+        <? if (canDashboard) { ?>
+          <button onclick="switchTab('dashboard')" id="btn-dashboard" class="px-5 py-2 bg-slate-200 text-slate-700 rounded-lg text-sm font-semibold hover:bg-slate-300 transition">📊 แดชบอร์ดผู้บริหาร</button>
+        <? } ?>
+      </div>
+    </div>
+
+    <!-- ================= TAB: ENTRY (หน้าบันทึก) ================= -->
+    <? if (canEntry) { ?>
+    <div id="tab-entry" class="space-y-6">
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <h2 class="text-lg font-bold text-tijNavy mb-4" id="form-title">➕ เพิ่ม / แก้ไขรายการงบประมาณ</h2>
+        <form id="budgetForm" onsubmit="handleSubmit(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <input type="hidden" id="itemId">
+          
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">หมวดหมู่งบประมาณ <span class="text-red-500">*</span></label>
+            <select id="category" required class="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-tijOrange outline-none">
+              <option value="งบโครงการที่ HR ได้รับ">งบโครงการที่ HR ได้รับ</option>
+              <option value="งบพัฒนาบุคลากร">งบพัฒนาบุคลากร</option>
+              <option value="งบบุคลากรและสวัสดิการ">งบบุคลากรและสวัสดิการ</option>
+            </select>
+          </div>
+          
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อรายการ / โครงการ <span class="text-red-500">*</span></label>
+            <input type="text" id="itemName" required placeholder="เช่น โครงการ..." class="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-tijOrange outline-none">
+          </div>
+
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">สำนัก/ ฝ่ายที่ใช้ <span class="text-red-500">*</span></label>
+            <input type="text" id="department" required placeholder="เช่น สำนักนวัตกรรม" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-tijOrange outline-none">
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 md:col-span-2">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">เดือน</label>
+              <select id="month" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-tijOrange outline-none">
+                <option value="มกราคม">มกราคม</option><option value="กุมภาพันธ์">กุมภาพันธ์</option><option value="มีนาคม">มีนาคม</option>
+                <option value="เมษายน">เมษายน</option><option value="พฤษภาคม">พฤษภาคม</option><option value="มิถุนายน">มิถุนายน</option>
+                <option value="กรกฎาคม">กรกฎาคม</option><option value="สิงหาคม">สิงหาคม</option><option value="กันยายน">กันยายน</option>
+                <option value="ตุลาคม">ตุลาคม</option><option value="พฤศจิกายน">พฤศจิกายน</option><option value="ธันวาคม">ธันวาคม</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">ปี (ค.ศ.) <span class="text-red-500">*</span></label>
+              <input type="number" id="year" required value="2026" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-tijOrange outline-none">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-tijNavy mb-1">งบประมาณที่ได้รับ (บาท) <span class="text-red-500">*</span></label>
+            <input type="number" id="budget" required min="0" placeholder="0" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-tijNavy outline-none">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-tijOrange mb-1">ใช้จ่ายจริง (บาท) <span class="text-red-500">*</span></label>
+            <input type="number" id="actual" required min="0" placeholder="0" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-tijOrange outline-none">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-tijGray mb-1">คาดว่าจะใช้ (บาท) <span class="text-red-500">*</span></label>
+            <input type="number" id="expected" required min="0" placeholder="0" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-tijGray outline-none">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">สถานะ</label>
+            <select id="status" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-tijOrange outline-none">
+              <option value="Plan">Plan (วางแผน)</option>
+              <option value="In Progress">In Progress (กำลังดำเนินการ)</option>
+              <option value="Completed">Completed (เสร็จสิ้น)</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-4 flex justify-between items-end mt-2">
+            <div class="w-1/2">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">หมายเหตุ</label>
+              <input type="text" id="note" placeholder="รายละเอียดเพิ่มเติม..." class="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-tijOrange outline-none">
+            </div>
+            <div class="flex gap-3">
+              <button type="button" onclick="resetForm()" class="px-6 py-2.5 bg-slate-100 text-slate-700 rounded-lg text-sm font-semibold hover:bg-slate-200">ล้างข้อมูล</button>
+              <button type="submit" class="px-8 py-2.5 bg-tijNavy text-white rounded-lg text-sm font-semibold hover:opacity-90 shadow-lg">💾 บันทึกข้อมูล</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+    <? } ?>
+
+    <!-- ================= TAB: DASHBOARD ================= -->
+    <? if (canDashboard) { ?>
+    <div id="tab-dashboard" class="hidden space-y-6">
+      
+      <div class="flex justify-between items-center bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <div class="flex items-center gap-3">
+          <label class="text-sm font-bold text-tijNavy">📅 ปีงบประมาณ:</label>
+          <select id="dbYearFilter" onchange="renderDashboard()" class="p-2 border-2 border-slate-200 rounded-lg text-sm font-semibold focus:border-tijOrange outline-none">
+            <option value="2026">2026</option>
+            <option value="2025">2025</option>
+          </select>
+        </div>
+        <button onclick="handleExportPDF()" class="px-5 py-2.5 bg-red-600 text-white text-sm font-bold rounded-lg shadow-md hover:bg-red-700 transition">
+          📄 Export PDF Report
+        </button>
+      </div>
+
+      <!-- ส่วนที่ 1: ภาพรวมองค์กร (Overall KPIs) -->
+      <div>
+        <h3 class="text-lg font-bold text-tijNavy mb-3">🏢 ภาพรวมงบประมาณองค์กร (Overall)</h3>
+        <!-- ขยาย Grid เป็น 5 คอลัมน์ เพื่อรองรับตัวเลขคงเหลือ 2 รูปแบบ -->
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+          <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-l-tijNavy">
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">ได้รับ (Budget)</p>
+            <p class="text-xl font-black text-tijNavy mt-1" id="kpi-budget">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-l-tijOrange">
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">ใช้จริง (Actual)</p>
+            <p class="text-xl font-black text-tijOrange mt-1" id="kpi-actual">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-l-slate-400 bg-slate-50">
+            <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">คงเหลือ (หักใช้จริง)</p>
+            <p class="text-xl font-black text-slate-700 mt-1" id="kpi-remaining-actual">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-l-tijGray">
+            <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">คาดว่าจะใช้</p>
+            <p class="text-xl font-black text-tijGray mt-1" id="kpi-expected">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-l-emerald-500" id="kpi-card-remaining-net">
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">คงเหลือสุทธิ (Net)</p>
+            <p class="text-xl font-black mt-1" id="kpi-remaining-net">0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ส่วนที่ 2: เจาะลึกแยกตามหมวดหมู่ -->
+      <div>
+        <h3 class="text-lg font-bold text-tijNavy mb-3">📑 สรุปแยกตามหมวดหมู่ (By Category)</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="kpi-categories"></div>
+      </div>
+
+      <!-- Alert -->
+      <div id="overBudgetContainer" class="hidden bg-rose-50 border-l-4 border-rose-500 p-5 rounded-r-xl shadow-sm">
+        <h4 class="font-bold text-rose-800 text-base mb-2 flex items-center gap-2">⚠️ คำเตือน: มีหมวดหมู่ที่ใช้งบประมาณหรือคาดว่าจะใช้เกินเป้า</h4>
+        <ul id="overBudgetList" class="text-sm text-rose-700 space-y-1 list-disc list-inside font-medium"></ul>
+      </div>
+
+      <!-- ตารางสรุป (Executive Table) - อัปเดตเพิ่มคอลัมน์ -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-4 bg-tijNavy flex justify-between items-center">
+          <h3 class="font-bold text-white">📑 ตารางสรุปงบประมาณแยกตามหมวดหมู่ (Executive Table)</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-700">
+            <thead class="bg-slate-50 text-xs text-slate-500 uppercase border-b border-slate-200">
+              <tr>
+                <th class="p-3 font-bold">หมวดหมู่งบประมาณ</th>
+                <th class="p-3 text-right font-bold">ได้รับ</th>
+                <th class="p-3 text-right font-bold">ใช้จริง</th>
+                <th class="p-3 text-right font-bold text-slate-700">คงเหลือ (หักใช้จริง)</th>
+                <th class="p-3 text-right font-bold text-tijGray">คาดว่าจะใช้</th>
+                <th class="p-3 text-right font-bold text-emerald-600">คงเหลือสุทธิ</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTableBody" class="divide-y divide-slate-100 font-medium"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 🌟 ส่วนแสดงกราฟ 🌟 -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- 1. กราฟแท่ง (เปรียบเทียบ ได้รับ/ใช้จริง/คาดว่าจะใช้) -->
+        <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+          <h3 class="font-bold text-tijNavy mb-4 text-center">📊 เปรียบเทียบงบประมาณที่ได้รับ, ใช้จริง และคาดว่าจะใช้</h3>
+          <div class="relative h-64 w-full">
+            <canvas id="barChart"></canvas>
+          </div>
+        </div>
+
+        <!-- 2. กราฟพาย -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+          <h3 class="font-bold text-tijNavy mb-4 text-center">🍩 สัดส่วนงบประมาณที่ใช้จริง</h3>
+          <div class="relative h-64 w-full flex justify-center">
+            <canvas id="donutChart"></canvas>
+          </div>
+        </div>
+
+        <!-- 3. กราฟเส้น -->
+        <div class="lg:col-span-3 bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+          <div class="flex flex-col md:flex-row justify-between items-center mb-4 border-b pb-4 gap-4">
+            <h3 class="font-bold text-tijNavy">📉 สรุปแนวโน้มงบประมาณคงเหลือรายเดือน (หลังหักยอดใช้จริง)</h3>
+            <div class="flex flex-wrap gap-4 text-sm font-semibold bg-slate-50 p-2 rounded-lg border border-slate-200">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" value="งบโครงการที่ HR ได้รับ" checked class="form-checkbox" onchange="updateLineChart()">
+                <span class="text-tijNavy">งบโครงการฯ</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" value="งบพัฒนาบุคลากร" checked class="form-checkbox" onchange="updateLineChart()">
+                <span class="text-tijOrange">งบพัฒนาบุคลากร</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" value="งบบุคลากรและสวัสดิการ" checked class="form-checkbox" onchange="updateLineChart()">
+                <span class="text-tijGray">งบบุคลากรฯ</span>
+              </label>
+            </div>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="lineChart"></canvas>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <? } ?>
+  </div>
+
+  <script>
+    let globalData = [];
+    let currentPerm = { canEntry: <?= canEntry ?>, canDashboard: <?= canDashboard ?> };
+    let currentPayloadForReport = null; 
+    let barChartInstance = null;
+    let donutChartInstance = null;
+    let lineChartInstance = null;
+    let masterLineChartDatasets = []; 
+
+    const CATEGORIES = ["งบโครงการที่ HR ได้รับ", "งบพัฒนาบุคลากร", "งบบุคลากรและสวัสดิการ"];
+    const MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+    const THEME_COLORS = ['#0C1E36', '#F26522', '#6B7280']; 
+
+    window.onload = function() {
+      loadData();
+      if (!currentPerm.canEntry && currentPerm.canDashboard) switchTab('dashboard');
+    };
+
+    function switchTab(tab) {
+      const eTab = document.getElementById('tab-entry'), dTab = document.getElementById('tab-dashboard');
+      const eBtn = document.getElementById('btn-entry'), dBtn = document.getElementById('btn-dashboard');
+      if (tab === 'entry' && eTab) {
+        eTab.classList.remove('hidden'); if(dTab) dTab.classList.add('hidden');
+        if(eBtn) eBtn.className = "px-5 py-2 bg-tijNavy text-white rounded-lg text-sm font-semibold shadow transition";
+        if(dBtn) dBtn.className = "px-5 py-2 bg-slate-200 text-slate-700 rounded-lg text-sm font-semibold hover:bg-slate-300 transition";
+      } else if (tab === 'dashboard' && dTab) {
+        if(eTab) eTab.classList.add('hidden'); dTab.classList.remove('hidden');
+        if(eBtn) eBtn.className = "px-5 py-2 bg-slate-200 text-slate-700 rounded-lg text-sm font-semibold hover:bg-slate-300 transition";
+        if(dBtn) dBtn.className = "px-5 py-2 bg-tijNavy text-white rounded-lg text-sm font-semibold shadow transition";
+        renderDashboard();
+      }
+    }
+
+    function loadData() {
+      google.script.run.withSuccessHandler(function(data) {
+        globalData = data;
+        if (currentPerm.canDashboard) renderDashboard();
+      }).getBudgetData();
+    }
+
+    function renderDashboard() {
+      if (!document.getElementById('tab-dashboard')) return;
+      const filterYear = Number(document.getElementById('dbYearFilter').value);
+      const filtered = globalData.filter(d => d.year === filterYear);
+      
+      let totalBudget = 0, totalActual = 0, totalExpected = 0;
+      let categoriesMap = {};
+      CATEGORIES.forEach(c => categoriesMap[c] = { category: c, budget: 0, actual: 0, expected: 0, monthlyActual: Array(12).fill(0) });
+
+      filtered.forEach(d => {
+        totalBudget += d.budget;
+        totalActual += d.actual;
+        totalExpected += d.expected;
+        if (categoriesMap[d.category]) {
+          categoriesMap[d.category].budget += d.budget;
+          categoriesMap[d.category].actual += d.actual;
+          categoriesMap[d.category].expected += d.expected;
+          let mIndex = MONTHS.indexOf(d.month);
+          if(mIndex !== -1) categoriesMap[d.category].monthlyActual[mIndex] += d.actual;
+        }
+      });
+
+      // คำนวณยอดคงเหลือ 2 แบบ
+      const remainingActual = totalBudget - totalActual;
+      const remainingNet = totalBudget - totalActual - totalExpected;
+
+      // Update KPI ภาพรวม
+      document.getElementById('kpi-budget').innerText = totalBudget.toLocaleString('th-TH') + " ฿";
+      document.getElementById('kpi-actual').innerText = totalActual.toLocaleString('th-TH') + " ฿";
+      document.getElementById('kpi-remaining-actual').innerText = remainingActual.toLocaleString('th-TH') + " ฿";
+      document.getElementById('kpi-expected').innerText = totalExpected.toLocaleString('th-TH') + " ฿";
+      
+      const remNetEl = document.getElementById('kpi-remaining-net');
+      const remNetCard = document.getElementById('kpi-card-remaining-net');
+      remNetEl.innerText = remainingNet.toLocaleString('th-TH') + " ฿";
+      
+      if(remainingNet < 0) {
+          remNetEl.className = "text-xl font-black text-rose-600 mt-1";
+          remNetCard.className = "bg-rose-50 p-4 rounded-xl shadow-sm border-l-4 border-l-rose-500";
+      } else {
+          remNetEl.className = "text-xl font-black text-emerald-600 mt-1";
+          remNetCard.className = "bg-white p-4 rounded-xl shadow-sm border-l-4 border-l-emerald-500";
+      }
+
+      // Update กล่อง Category & ตาราง
+      const catContainer = document.getElementById('kpi-categories');
+      const tbody = document.getElementById('summaryTableBody');
+      catContainer.innerHTML = '';
+      tbody.innerHTML = '';
+
+      let chartLabels = [], chartBudget = [], chartActual = [], chartExpected = [], overBudgetList = [];
+      masterLineChartDatasets = [];
+
+      CATEGORIES.forEach((cName, idx) => {
+        const c = categoriesMap[cName];
+        const remAct = c.budget - c.actual;
+        const remNt = c.budget - c.actual - c.expected;
+        const pct = c.budget > 0 ? (c.actual / c.budget) * 100 : 0;
+        
+        if (remAct < 0) overBudgetList.push({ category: c.category, over: Math.abs(remAct), type: 'ใช้จ่ายจริง' });
+        else if (remNt < 0) overBudgetList.push({ category: c.category, over: Math.abs(remNt), type: 'ยอดรวม (ใช้จริง+คาดว่าจะใช้)' });
+
+        let borderColor = idx === 0 ? 'border-t-tijNavy text-tijNavy' : (idx === 1 ? 'border-t-tijOrange text-tijOrange' : 'border-t-tijGray text-tijGray');
+        let badgeBg = idx === 0 ? 'bg-tijNavy' : (idx === 1 ? 'bg-tijOrange' : 'bg-tijGray');
+
+        // สร้างกล่อง Card รายหมวดหมู่
+        catContainer.innerHTML += `
+          <div class="bg-white p-5 rounded-xl shadow-sm border-t-4 ${borderColor}">
+            <div class="flex justify-between items-start mb-4">
+              <h4 class="font-bold text-sm w-2/3 leading-tight">${c.category}</h4>
+              <span class="px-2 py-1 text-[10px] text-white font-bold rounded-full ${badgeBg}">${pct.toFixed(0)}% ใช้แล้ว</span>
+            </div>
+            <div class="space-y-1.5 text-[13px]">
+              <div class="flex justify-between"><span class="text-slate-500">ได้รับ:</span> <span class="font-bold text-slate-800">${c.budget.toLocaleString()}</span></div>
+              <div class="flex justify-between"><span class="text-slate-500">ใช้จริง:</span> <span class="font-bold text-tijOrange">${c.actual.toLocaleString()}</span></div>
+              <div class="flex justify-between border-t border-dashed pt-1 mt-1">
+                <span class="text-slate-500">คงเหลือ (หักใช้จริง):</span> <span class="font-bold text-slate-700">${remAct.toLocaleString()}</span>
+              </div>
+              <div class="flex justify-between mt-1"><span class="text-slate-500">คาดว่าจะใช้:</span> <span class="font-bold text-tijGray">${c.expected.toLocaleString()}</span></div>
+              <div class="flex justify-between border-t pt-1.5 mt-1.5">
+                <span class="text-slate-600 font-bold">คงเหลือสุทธิ:</span> 
+                <span class="font-bold text-base ${remNt < 0 ? 'text-rose-600' : 'text-emerald-600'}">${remNt.toLocaleString()} ฿</span>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // สร้างตาราง Executive Table
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="p-3 font-bold text-tijNavy">${c.category}</td>
+            <td class="p-3 text-right">${c.budget.toLocaleString('th-TH')}</td>
+            <td class="p-3 text-right text-tijOrange">${c.actual.toLocaleString('th-TH')}</td>
+            <td class="p-3 text-right font-bold text-slate-700 bg-slate-50">${remAct.toLocaleString('th-TH')}</td>
+            <td class="p-3 text-right text-tijGray">${c.expected.toLocaleString('th-TH')}</td>
+            <td class="p-3 text-right font-bold text-base ${remNt < 0 ? 'text-rose-600' : 'text-emerald-600'} bg-slate-50">${remNt.toLocaleString('th-TH')}</td>
+          </tr>
+        `;
+
+        chartLabels.push(c.category); chartBudget.push(c.budget); chartActual.push(c.actual); chartExpected.push(c.expected); 
+
+        // คำนวณกราฟเส้น (หักจากยอดใช้จริงสะสม)
+        let monthlyRemaining = [];
+        let cumulativeSpent = 0;
+        for(let i=0; i<12; i++) {
+          cumulativeSpent += c.monthlyActual[i];
+          monthlyRemaining.push(c.budget - cumulativeSpent);
+        }
+
+        masterLineChartDatasets.push({
+          label: c.category, data: monthlyRemaining,
+          borderColor: THEME_COLORS[idx], backgroundColor: THEME_COLORS[idx] + '20',
+          borderWidth: 3, pointBackgroundColor: THEME_COLORS[idx],
+          pointRadius: 4, pointHoverRadius: 6, fill: false, tension: 0.3
+        });
+      });
+
+      const alertBox = document.getElementById('overBudgetContainer'), alertList = document.getElementById('overBudgetList');
+      if (overBudgetList.length > 0) {
+        alertBox.classList.remove('hidden');
+        alertList.innerHTML = overBudgetList.map(o => `<li><b>${o.category}</b> ทะลุงบส่วน <b>${o.type}</b> ไปแล้ว <b>${o.over.toLocaleString('th-TH')} บาท</b></li>`).join('');
+      } else { alertBox.classList.add('hidden'); }
+
+      // -------------------------------------
+      // Chart.js 
+      // -------------------------------------
+      Chart.defaults.font.family = "'Sarabun', sans-serif";
+      
+      if (barChartInstance) barChartInstance.destroy();
+      const ctxBar = document.getElementById('barChart').getContext('2d');
+      barChartInstance = new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+          labels: chartLabels,
+          datasets: [
+            { label: 'ได้รับ', data: chartBudget, backgroundColor: '#0C1E36', borderRadius: 4 },
+            { label: 'ใช้จริง', data: chartActual, backgroundColor: '#F26522', borderRadius: 4 },
+            { label: 'คาดว่าจะใช้', data: chartExpected, backgroundColor: '#6B7280', borderRadius: 4 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
+      });
+
+      if (donutChartInstance) donutChartInstance.destroy();
+      const ctxDonut = document.getElementById('donutChart').getContext('2d');
+      donutChartInstance = new Chart(ctxDonut, {
+        type: 'doughnut',
+        data: { labels: chartLabels, datasets: [{ data: chartActual, backgroundColor: THEME_COLORS, borderWidth: 2, borderColor: '#fff' }] },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom' } } }
+      });
+
+      renderLineChart();
+      currentPayloadForReport = { year: filterYear, kpis: { totalBudget, totalActual, totalExpected, remainingActual, remainingNet }, byCategory: Object.values(categoriesMap) };
+    }
+
+    function renderLineChart() {
+      const checkedBoxes = Array.from(document.querySelectorAll('.form-checkbox:checked')).map(cb => cb.value);
+      const filteredDatasets = masterLineChartDatasets.filter(ds => checkedBoxes.includes(ds.label));
+      if (lineChartInstance) lineChartInstance.destroy();
+      const ctxLine = document.getElementById('lineChart').getContext('2d');
+      lineChartInstance = new Chart(ctxLine, {
+        type: 'line', data: { labels: MONTHS, datasets: filteredDatasets },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, grid: { color: (ctx) => ctx.tick.value === 0 ? '#ef4444' : '#e2e8f0' } } }
+        }
+      });
+    }
+
+    function updateLineChart() { renderLineChart(); }
+
+    function handleSubmit(e) { 
+      e.preventDefault(); 
+      const item = { 
+        id: document.getElementById('itemId').value || null, category: document.getElementById('category').value, 
+        itemName: document.getElementById('itemName').value, department: document.getElementById('department').value, 
+        month: document.getElementById('month').value, year: Number(document.getElementById('year').value), 
+        budget: Number(document.getElementById('budget').value) || 0, actual: Number(document.getElementById('actual').value) || 0, 
+        expected: Number(document.getElementById('expected').value) || 0, status: document.getElementById('status').value, note: document.getElementById('note').value 
+      }; 
+      const btn = e.target.querySelector('button[type="submit"]'); btn.innerText = "กำลังบันทึก..."; btn.disabled = true; 
+      google.script.run.withSuccessHandler(function(res) { 
+        if(res.success) { alert("✅ บันทึกข้อมูลเรียบร้อยแล้ว"); resetForm(); loadData(); btn.innerText = "💾 บันทึกข้อมูล"; btn.disabled = false; } 
+      }).saveBudgetItem(item); 
+    }
+    
+    function editItem(item) { 
+      document.getElementById('form-title').innerText = "📝 แก้ไขรายการงบประมาณ"; 
+      document.getElementById('itemId').value = item.id; document.getElementById('category').value = item.category; 
+      document.getElementById('itemName').value = item.itemName; document.getElementById('department').value = item.department; 
+      document.getElementById('month').value = item.month; document.getElementById('year').value = item.year; 
+      document.getElementById('budget').value = item.budget; document.getElementById('actual').value = item.actual; 
+      document.getElementById('expected').value = item.expected || 0; document.getElementById('status').value = item.status; 
+      document.getElementById('note').value = item.note || ''; switchTab('entry'); window.scrollTo({ top: 0, behavior: 'smooth' }); 
+    }
+    
+    function deleteItem(id) { if (confirm("⚠️ แน่ใจหรือไม่ว่าต้องการลบ?")) { google.script.run.withSuccessHandler(function(res) { if (res.success) { alert("🗑️ ลบข้อมูลสำเร็จ"); loadData(); } }).deleteBudgetItem(id); } }
+    function resetForm() { document.getElementById('budgetForm').reset(); document.getElementById('itemId').value = ''; document.getElementById('year').value = '2026'; }
+    
+    function handleExportPDF() { 
+      if (!currentPayloadForReport) return alert("ไม่พบข้อมูลที่จะส่งออก"); 
+      alert("⏳ กำลังสร้างไฟล์ PDF รายงาน... โปรดรอสักครู่"); 
+      google.script.run.withSuccessHandler(function(res) { 
+        const byteCharacters = atob(res.base64); const byteNumbers = new Array(byteCharacters.length); 
+        for (let i = 0; i < byteCharacters.length; i++) byteNumbers[i] = byteCharacters.charCodeAt(i); 
+        const byteArray = new Uint8Array(byteNumbers); const blob = new Blob([byteArray], {type: 'application/pdf'}); 
+        const link = document.createElement('a'); link.href = window.URL.createObjectURL(blob); link.download = res.filename; link.click(); 
+      }).exportDashboardPdf(currentPayloadForReport); 
+    }
+  </script>
+</body>
+</html>
